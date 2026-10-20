@@ -44,6 +44,8 @@ class ReadMixin[ModelType: HasId](BaseRepository[ModelType]):
         if result is None:
             raise NotFound
 
+        return result
+
     async def get_page(self, *, session: AsyncSession) -> Sequence[ModelType]:
         return (await session.execute(select(self.model))).scalars().all()
 
@@ -59,6 +61,8 @@ class DeletionAwareReadMixin[ModelType: HasId](DeletionAwareRepository[ModelType
 
         if result is None:
             raise NotFound
+
+        return result
 
     async def get_page(
         self, *, session: AsyncSession, deleted: DeletedFilter = DeletedFilter.EXCLUDE
