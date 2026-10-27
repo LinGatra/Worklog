@@ -45,7 +45,7 @@ async def test_client_happy_lifecycle(api_client):
     assert response.status_code == 200
     assert response.json() is None
 
-    response = await api_client.get(f'/client{created_client["id"]}')
+    response = await api_client.get(f'/client/{created_client["id"]}')
     assert response.status_code == 404
 
 
@@ -68,7 +68,7 @@ async def test_offering_happy_lifecycle(api_client):
     assert response.status_code == 200
     data = response.json()
     assert len(data) >= 1
-    assert (type(data['offering_name'] is str)) and (1 <= len(data['offering_name']) <= 100)
+    assert (type(data['offering_name']) is str) and (1 <= len(data['offering_name']) <= 100)
     assert data['offering_price'] == created_offering['offering_price']
 
     # read all existing offerings
@@ -97,7 +97,7 @@ async def test_offering_happy_lifecycle(api_client):
     assert response.status_code == 200
     assert response.json() is None
 
-    response = await api_client.get(f'/offering{created_offering["id"]}')
+    response = await api_client.get(f'/offering/{created_offering["id"]}')
     assert response.status_code == 404
 
 
