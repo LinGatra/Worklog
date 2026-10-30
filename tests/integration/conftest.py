@@ -1,7 +1,10 @@
 from random import randint
 
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient
+from sqlalchemy import NullPool, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 
 @pytest.fixture(scope='function')
@@ -37,3 +40,45 @@ async def create_alt_price_fixture(api_client, create_client_fixture, create_off
     response = await api_client.post('/alt-price/', json=create_request_body)
     created_alt_price_id = response.json()['id']
     return created_alt_price_id
+
+
+@pytest_asyncio.fixture
+async def engine(migrated_db):
+    url = migrated_db.get_connection_url(driver='asyncpg')
+    engine = create_async_engine(url, poolclass=NullPool)
+    yield engine
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def session(engine):
+    async with engine.connect() as conn:
+        outer = await conn.begin()
+        async with AsyncSession(
+            bind=conn,
+            join_transaction_mode='create_savepoint',
+            expire_on_commit=False,
+        ) as s:
+            yield s
+        await outer.rollback()
+
+
+@pytest_asyncio.fixture(loop_scope='session')
+async def get_logs(migrated_db):
+    engine = create_async_engine(
+        migrated_db.get_connection_url(driver='asyncpg'), poolclass=NullPool
+    )
+
+    async def _get(entity: str, entity_id: int) -> list[dict]:
+        async with engine.connect() as conn:
+            result = await conn.execute(
+                text(
+                    'select action::text as action, changes from business_event_log '
+                    'where entity = :entity and entity_id = :entity_id order by log_id'
+                ),
+                {'entity': entity, 'entity_id': entity_id},
+            )
+            return [dict(row._mapping) for row in result]
+
+    yield _get
+    await engine.dispose()
