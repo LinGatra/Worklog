@@ -3,57 +3,97 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.offering_repository import offering_repository
-from app.limitations import make_alias, normalize_for_ui
+from app.exception_handling.domain_exceptions import NotFound
+from app.limitations import _FIELDS, make_alias
+from app.models.business_event_log import LogEntity
 from app.schemas.offering import (
     OfferingCreate,
     OfferingCreateDB,
+    OfferingLog,
     OfferingRead,
     OfferingUpdate,
     OfferingUpdateDB,
 )
+from app.services.business_event_log import audit
 
 
 class OfferingService:
+    entity = LogEntity.OFFERING
+
     async def create(self, *, session: AsyncSession, data: OfferingCreate) -> OfferingRead:
-        normalized_name = normalize_for_ui(str_in=data.offering_name, field_name='offering_name')
-        name_alias = make_alias(str_in=data.offering_name, field_name='offering_name')
-        offering_price = data.offering_price
-
-        data = OfferingCreateDB(
-            offering_name=normalized_name, name_alias=name_alias, offering_price=offering_price
+        values = data.model_dump()
+        values['name_alias'] = make_alias(
+            str_in=data.offering_name, field_name=_FIELDS.OFFERING_NAME
         )
-        async with session.begin():
-            result = await offering_repository.create(session=session, data=data)
-            return OfferingRead.model_validate(result)
 
-    async def get(self, *, session: AsyncSession, id: int) -> OfferingRead | None:
+        db_data = OfferingCreateDB(**values)
+
         async with session.begin():
-            result = await offering_repository.get(session=session, id=id)
-            return OfferingRead.model_validate(result) if result else None
+            offering = await offering_repository.create(session=session, data=db_data)
+
+            await audit.created(
+                session=session,
+                entity=self.entity,
+                entity_id=offering.id,
+                new=OfferingLog.model_validate(offering),
+                fields=data.model_fields_set,
+            )
+            return OfferingRead.model_validate(offering)
+
+    async def get(self, *, session: AsyncSession, id: int) -> OfferingRead:
+        async with session.begin():
+            offering = await offering_repository.get(session=session, id=id)
+            if offering:
+                return OfferingRead.model_validate(offering)
+            else:
+                raise NotFound
 
     async def get_page(self, *, session: AsyncSession) -> Sequence[OfferingRead]:
         async with session.begin():
-            result = await offering_repository.get_page(session=session)
-            return [OfferingRead.model_validate(offering) for offering in result]
+            offerings = await offering_repository.get_page(session=session)
+            return [OfferingRead.model_validate(offering) for offering in offerings]
 
     async def update(self, *, session: AsyncSession, id: int, data: OfferingUpdate) -> OfferingRead:
         values = data.model_dump(exclude_unset=True)
 
-        if data.offering_name is not None:
-            values['offering_name'] = normalize_for_ui(
-                str_in=data.offering_name, field_name='offering_name'
+        if data.offering_name:
+            values['name_alias'] = make_alias(
+                str_in=data.offering_name, field_name=_FIELDS.OFFERING_NAME
             )
-            values['name_alias'] = make_alias(str_in=data.offering_name, field_name='offering_name')
 
         db_data = OfferingUpdateDB(**values)
 
         async with session.begin():
-            result = await offering_repository.update(session=session, id=id, data=db_data)
-            return OfferingRead.model_validate(result)
+            old = await offering_repository.get_for_update(session=session, id=id)
+
+            if old:
+                old_log = OfferingLog.model_validate(old)
+                new = await offering_repository.update(session=session, db_obj=old, data=db_data)
+                new_log = OfferingLog.model_validate(new)
+
+                await audit.updated(
+                    session=session,
+                    entity=self.entity,
+                    entity_id=id,
+                    old=old_log,
+                    new=new_log,
+                )
+
+                return OfferingRead.model_validate(new)
+            else:
+                raise NotFound
 
     async def delete(self, *, session: AsyncSession, id: int) -> None:
         async with session.begin():
-            await offering_repository.delete(session=session, id=id)
+            old = await offering_repository.get_for_update(session=session, id=id)
+            if old:
+                await audit.deleted(
+                    session=session,
+                    entity=self.entity,
+                    entity_id=id,
+                    old=OfferingLog.model_validate(old),
+                )
+                await offering_repository.delete(session=session, id=id)
 
 
 offering_service = OfferingService()
