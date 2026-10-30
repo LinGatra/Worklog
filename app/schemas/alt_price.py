@@ -27,3 +27,9 @@ class AltPriceUpdate(Config):
         if value is None:
             raise DomainValidationException('alt_price cannot be null')
         return value
+
+
+class AltPriceLog(Config):
+    client_id: LimitedIntID | None = None
+    offering_id: LimitedIntID | None = None
+    alt_price: AltPrice | None = None

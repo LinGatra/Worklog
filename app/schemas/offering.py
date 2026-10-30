@@ -1,5 +1,6 @@
 from pydantic import field_validator, model_validator
 
+from app.limitations import _FIELDS, normalize_for_ui
 from app.schemas.domain_types import LimitedIntID, OfferingName, OfferingPrice
 from app.schemas.schemas_config import Config
 
@@ -10,7 +11,10 @@ class OfferingBase(Config):
 
 
 class OfferingCreate(OfferingBase):
-    pass
+    @field_validator('offering_name')
+    @classmethod
+    def normalize_offering_name(cls, name: str) -> str:
+        return normalize_for_ui(str_in=name, field_name=_FIELDS.OFFERING_NAME)
 
 
 class OfferingCreateDB(OfferingCreate):
@@ -24,6 +28,11 @@ class OfferingRead(OfferingCreate):
 class OfferingUpdate(Config):
     offering_name: OfferingName | None = None
     offering_price: OfferingPrice | None = None
+
+    @field_validator('offering_name')
+    @classmethod
+    def normalize_offering_name(cls, name: str) -> str:
+        return normalize_for_ui(str_in=name, field_name=_FIELDS.OFFERING_NAME)
 
     @field_validator('offering_name')
     @classmethod
@@ -54,3 +63,8 @@ class OfferingUpdateDB(OfferingUpdate):
         if (self.offering_name is None) != (self.name_alias is None):
             raise ValueError('offering_name and name_alias must be provided together')
         return self
+
+
+class OfferingLog(Config):
+    offering_name: OfferingName | None = None
+    offering_price: OfferingPrice | None = None
