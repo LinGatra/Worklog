@@ -77,15 +77,17 @@ class UpdateMixin[ModelType: HasId, UpdateSchemaType: BaseModel](BaseRepository[
     def _select_for_update(self, id: int) -> Select[tuple[ModelType]]:
         return select(self.model).where(self.model.id == id).with_for_update()
 
-    async def update(self, *, session: AsyncSession, id: int, data: UpdateSchemaType) -> ModelType:
-        db_obj = (await session.execute(self._select_for_update(id))).scalar_one_or_none()
-        if db_obj is None:
-            raise NotFound
+    async def get_for_update(self, *, session: AsyncSession, id: int) -> ModelType | None:
+        return (await session.execute(self._select_for_update(id))).scalar_one_or_none()
+
+    async def update(
+        self, *, session: AsyncSession, db_obj: ModelType, data: UpdateSchemaType
+    ) -> ModelType:
+
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(db_obj, field, value)
         try:
             await session.flush()
-
         except IntegrityError as e:
             raise map_integrity_error(e) from e
         return db_obj
