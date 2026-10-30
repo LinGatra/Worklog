@@ -1,5 +1,6 @@
 import unicodedata
 from dataclasses import dataclass
+from enum import StrEnum
 
 from app.exception_handling.domain_exceptions import DomainValidationException
 
@@ -31,6 +32,12 @@ digits = set('0123456789')
 
 allowed_alias_symbols = set(en_lower) | digits
 
+
+class _FIELDS(StrEnum):
+    CLIENT_NAME = 'client_name'
+    OFFERING_NAME = 'offering_name'
+
+
 CLIENT_NAME_POLICY = FieldPolicy(
     letters=allowed_unicode_categories['letters'],
     punctuation=allowed_unicode_categories['punctuation'],
@@ -41,7 +48,7 @@ CLIENT_NAME_POLICY = FieldPolicy(
     max_length=100,
 )
 
-SERVICE_NAME_POLICY = FieldPolicy(
+OFFERING_NAME_POLICY = FieldPolicy(
     letters=allowed_unicode_categories['letters'],
     punctuation=allowed_unicode_categories['punctuation'],
     digits=allowed_unicode_categories['numbers'],
@@ -52,8 +59,8 @@ SERVICE_NAME_POLICY = FieldPolicy(
 )
 
 _POLICIES = {
-    'client_name': CLIENT_NAME_POLICY,
-    'offering_name': SERVICE_NAME_POLICY,
+    _FIELDS.CLIENT_NAME: CLIENT_NAME_POLICY,
+    _FIELDS.OFFERING_NAME: OFFERING_NAME_POLICY,
 }
 
 _COMPILED = {
@@ -122,7 +129,7 @@ def sanitize(str_in: str) -> str:
     return data
 
 
-def normalize_for_ui(str_in: str, field_name: str) -> str:
+def normalize_for_ui(str_in: str, field_name: _FIELDS) -> str:
     if not (isinstance(str_in, str) and isinstance(field_name, str)):
         raise TypeError
     if not (str_in and field_name):
@@ -142,7 +149,7 @@ def normalize_for_ui(str_in: str, field_name: str) -> str:
     return data
 
 
-def make_alias(str_in: str, field_name: str) -> str:
+def make_alias(str_in: str, field_name: _FIELDS) -> str:
     if not (isinstance(str_in, str) and isinstance(field_name, str)):
         raise TypeError
     if not (str_in and field_name):
