@@ -11,17 +11,15 @@ history: APIRouter = APIRouter(prefix='/history', tags=['History'])
 
 
 @history.get('/', response_model=list[HistoryRead])
-async def get_all_history(session: Annotated[AsyncSession, Depends(db_connect)]):
-    return await history_service.get_all(session=session)
+async def get_page(session: Annotated[AsyncSession, Depends(db_connect)]):
+    return await history_service.get_page(session=session)
 
 
 @history.get('/{id}', response_model=HistoryRead)
-async def get_by_id(session: Annotated[AsyncSession, Depends(db_connect)], id: int):
-    return await history_service.get_by_id(session=session, event_id=id)
+async def get(session: Annotated[AsyncSession, Depends(db_connect)], id: int):
+    return await history_service.get(session=session, id=id)
 
 
 @history.post('/', response_model=HistoryRead)
-async def create_history(
-    entry: HistoryCreate, session: Annotated[AsyncSession, Depends(db_connect)]
-):
+async def create(entry: HistoryCreate, session: Annotated[AsyncSession, Depends(db_connect)]):
     return await history_service.create(session=session, data=entry)

@@ -1,82 +1,63 @@
-from typing import Any
-
-from sqlalchemy import func, insert, literal, select
-from sqlalchemy.exc import IntegrityError, NoResultFound
+from sqlalchemy import bindparam, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.exception_handling.domain_exceptions import (
-    CheckConstraintViolation,
-    ForeignKeyViolation,
-    NotFound,
+from app.db.repositories.mixins import (
+    ReadMixin,
 )
-from app.models.alt_price import AltPrice
+from app.exception_handling.domain_exceptions import NotFound
+from app.exception_handling.mapping import map_integrity_error
 from app.models.history import History
-from app.models.offering import Offering
+from app.models.history_details import HistoryDetails
+from app.schemas.domain_types import LimitedIntID
 from app.schemas.history import HistoryCreate
 
 
-class HistoryRepository:
-    def __init__(self):
-        self.model = History
+class HistoryRepository(ReadMixin[History]):
+    model = History
 
-    async def get(self, session: AsyncSession, id: Any) -> History | None:
-        result = await session.get(History, id)
-        if result is None:
-            raise NotFound
-        else:
-            return result
+    async def _get_prices(
+        self, *, session: AsyncSession, client_id: LimitedIntID, offering_ids: list[LimitedIntID]
+    ) -> dict[int, int]:
+        query = text("""
+            select
+                o.offering_id as id,
+                COALESCE(ap.alt_price, o.offering_price) AS price
+            FROM offering o
+            LEFT JOIN alt_price ap
+                ON ap.offering_id = o.offering_id
+                AND ap.client_id = :client_id
+            WHERE o.offering_id IN :offering_ids
+        """).bindparams(bindparam('offering_ids', expanding=True))
 
-    # Пагинация через `limit / offset`. Возможно, стоит пересмотреть в будущем, и вместо offset использовать id
-    async def get_multi(self, session: AsyncSession, skip: int = 0, limit: int = 100):
-        statement = select(History).offset(skip).limit(limit)
-        result = await session.execute(statement)
-        if result:
-            return result.scalars().all()
-        else:
-            raise NotFound
+        rows = (
+            await session.execute(query, {'client_id': client_id, 'offering_ids': offering_ids})
+        ).all()
 
-    async def create(self, session: AsyncSession, data: HistoryCreate) -> History:
-        client_id = data.client_id
-        offering_id = data.offering_id
-        select_stmt = (
-            select(
-                func.coalesce(AltPrice.alt_price, Offering.offering_price).label('price'),
-                literal(client_id).label('client_id'),
-                Offering.offering_id,
-            )
-            .select_from(Offering)
-            .join(
-                AltPrice,
-                (AltPrice.offering_id == Offering.offering_id) & (AltPrice.client_id == client_id),
-                isouter=True,
-            )
-            .where(Offering.offering_id == offering_id)
+        prices = {row.id: row.price for row in rows}
+
+        missing = set(offering_ids) - prices.keys()
+        if missing:
+            raise NotFound(f'Offerings not found: {sorted(missing)}')
+        return prices
+
+    async def create(self, *, session: AsyncSession, data: HistoryCreate) -> History:
+        prices = await self._get_prices(
+            session=session, client_id=data.client_id, offering_ids=data.offering_ids
         )
-
-        insert_stmt = (
-            insert(History)
-            .from_select(['price', 'client_id', 'offering_id'], select_stmt)
-            .returning(History)
+        items = [(oid, prices[oid]) for oid in data.offering_ids]
+        final_price = sum((price for _, price in items))
+        event = self.model(
+            client_id=data.client_id,
+            final_price=final_price,
+            details=[HistoryDetails(offering_id=oid, offering_price=price) for oid, price in items],
         )
-
+        session.add(event)
         try:
-            result = await session.execute(insert_stmt)
-            row = result.scalar_one()
-        except IntegrityError as e:
-            sqlstate = getattr(e.orig, 'sqlstate', None)
-            match sqlstate:
-                case '23514':
-                    raise CheckConstraintViolation from e
-                case '23503':
-                    raise ForeignKeyViolation from e
-            raise
-
-        except NoResultFound as e:
-            raise NotFound from e
-
-        else:
             await session.flush()
-            return row
+        except IntegrityError as e:
+            raise map_integrity_error(e) from e
+        return event
 
 
 history_repository = HistoryRepository()
