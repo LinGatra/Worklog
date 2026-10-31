@@ -25,6 +25,7 @@ from app.middleware.middleware_logging import LoggingMiddleware
 from app.middleware.middleware_request_id import RequestIdMiddleware
 from app.routers.alt_price import alt_price as alt_price_router
 from app.routers.client import client as client_router
+from app.routers.history import history as history_router
 from app.routers.offering import offering as offering_router
 
 setup_logging()
@@ -48,6 +49,7 @@ app.add_middleware(RequestIdMiddleware)
 app.include_router(client_router)
 app.include_router(offering_router)
 app.include_router(alt_price_router)
+app.include_router(history_router)
 
 app.add_exception_handler(NotFound, not_found_handler)  # type: ignore[arg-type]
 app.add_exception_handler(ForeignKeyViolation, bad_request_handler)  # type: ignore[arg-type]
