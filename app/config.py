@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import computed_field
+from pydantic import Field, computed_field
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     ENVIRONMENT: Literal['dev', 'test', 'prod'] = 'dev'
     ACCESS_TOKEN_EXPIRE_MINUTES: int
-    SECRET_KEY: str
+    SECRET_KEY: Annotated[str, Field(min_length=32)]
 
     # RUN
     APP_HOST: str
