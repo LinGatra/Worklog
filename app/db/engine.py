@@ -12,7 +12,4 @@ async def init_db(app):
 
 
 async def close_db(app):
-    try:
-        await app.state.engine.dispose()
-    except Exception as e:
-        print(f'Error closing DB: {e}')
+    await app.state.engine.dispose()
