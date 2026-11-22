@@ -67,15 +67,17 @@ class AuditLogger:
         )
 
     async def _write(self, session, entity, entity_id, action, *, old, new, fields) -> None:
-        await self._repo.create(
-            session=session,
-            data=CreateLogDB(
-                entity=entity,
-                entity_id=entity_id,
-                action=action,
-                changes=build_diff(old=old, new=new, fields=fields),
-            ),
-        )
+        diff = build_diff(old=old, new=new, fields=fields)
+        if diff:
+            await self._repo.create(
+                session=session,
+                data=CreateLogDB(
+                    entity=entity,
+                    entity_id=entity_id,
+                    action=action,
+                    changes=diff,
+                ),
+            )
 
 
 audit = AuditLogger(log_repository)

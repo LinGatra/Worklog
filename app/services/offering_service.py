@@ -94,6 +94,8 @@ class OfferingService:
                     old=OfferingLog.model_validate(old),
                 )
                 await offering_repository.delete(session=session, id=id)
+            else:
+                raise NotFound('Nothing to delete')
 
 
 offering_service = OfferingService()

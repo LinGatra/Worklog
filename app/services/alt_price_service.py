@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.alt_price_repository import alt_price_repository
+from app.db.repositories.client_repository import client_repository
+from app.db.repositories.offering_repository import offering_repository
 from app.exception_handling.domain_exceptions import NotFound
 from app.models.business_event_log import LogEntity
 from app.schemas.alt_price import AltPriceCreate, AltPriceLog, AltPriceRead, AltPriceUpdate
@@ -14,6 +16,10 @@ class AltPriceService:
 
     async def create(self, *, session: AsyncSession, data: AltPriceCreate) -> AltPriceRead:
         async with session.begin():
+            client = await client_repository.get(session=session, id=data.client_id)
+            offering = await offering_repository.get(session=session, id=data.offering_id)
+            if not (client and offering):
+                raise NotFound
             new = await alt_price_repository.create(session=session, data=data)
 
             await audit.created(
@@ -70,6 +76,8 @@ class AltPriceService:
                     old=AltPriceLog.model_validate(old),
                 )
                 await alt_price_repository.delete(session=session, id=id)
+            else:
+                raise NotFound('Nothing to delete')
 
 
 alt_price_service = AltPriceService()

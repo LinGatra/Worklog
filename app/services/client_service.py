@@ -91,6 +91,8 @@ class ClientService:
                     old=ClientLog.model_validate(old),
                 )
                 await client_repository.delete(session=session, id=id)
+            else:
+                raise NotFound('Nothing to delete')
 
 
 client_service = ClientService()
