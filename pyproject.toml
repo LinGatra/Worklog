@@ -42,6 +42,8 @@ markers = [
     "unit: чистые юнит-тесты, без БД",
     "integration: требуют testcontainers",
 ]
+timeout = 120
+timeout_func_only = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 
