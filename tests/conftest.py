@@ -42,7 +42,7 @@ def common_env(postgres):
         'POSTGRES_HOST': 'test-db',
         'POSTGRES_PORT': '5432',
         'POSTGRES_DB': postgres.dbname,
-        'SECRET_KEY': 'test-secret-key',
+        'SECRET_KEY': '123123123123123123123123123123123',
         'ACCESS_TOKEN_EXPIRE_MINUTES': '30',
         'APP_HOST': '0.0.0.0',
         'APP_PORT': '8000',
