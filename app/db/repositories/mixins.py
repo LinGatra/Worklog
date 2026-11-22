@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Protocol
 
 from pydantic import BaseModel
-from sqlalchemy import Select, select
+from sqlalchemy import Select, asc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped
@@ -47,7 +47,9 @@ class ReadMixin[ModelType: HasId](BaseRepository[ModelType]):
         return result
 
     async def get_page(self, *, session: AsyncSession) -> Sequence[ModelType]:
-        return (await session.execute(select(self.model))).scalars().all()
+        return (
+            (await session.execute(select(self.model).order_by(asc(self.model.id)))).scalars().all()
+        )
 
 
 class DeletionAwareReadMixin[ModelType: HasId](DeletionAwareRepository[ModelType]):
@@ -68,7 +70,7 @@ class DeletionAwareReadMixin[ModelType: HasId](DeletionAwareRepository[ModelType
         self, *, session: AsyncSession, deleted: DeletedFilter = DeletedFilter.EXCLUDE
     ) -> Sequence[ModelType]:
         stmt = self.deletion.apply_read_filter(
-            stmt=select(self.model), model=self.model, mode=deleted
+            stmt=select(self.model).order_by(asc(self.model.id)), model=self.model, mode=deleted
         )
         return (await session.execute(stmt)).scalars().all()
 
@@ -104,5 +106,5 @@ class DeletionAwareUpdateMixin[ModelType: HasId, UpdateSchemaType: BaseModel](
 
 class DeleteMixin[ModelType: HasId](DeletionAwareRepository[ModelType]):
     async def delete(self, *, session: AsyncSession, id: int) -> None:
-        if await self.deletion.delete(session=session, model=self.model, id=id) is None:
+        if not await self.deletion.delete(session=session, model=self.model, id=id):
             raise NotFound
