@@ -12,17 +12,17 @@ from app.exception_handling.domain_exceptions import (
 
 
 async def not_found_handler(request: Request, exc: NotFound):
-    return JSONResponse(status_code=404, content={'error': {'code': 404, 'message': 'Not found'}})
+    return JSONResponse(
+        status_code=404, content={'error': {'code': 404, 'exc': 'Not found', 'message': str(exc)}}
+    )
 
 
 async def bad_request_handler(request: Request, exc: ForeignKeyViolation):
-    return JSONResponse(status_code=400, content={'error': {'code': 400, 'message': 'Bad request'}})
+    return JSONResponse(status_code=400, content={'error': {'code': 400, 'exc': 'Bad request'}})
 
 
 async def unique_violation_handler(request: Request, exc: UniqueConstraintViolation):
-    return JSONResponse(
-        status_code=409, content={'error': {'code': 409, 'message': 'Object conflict'}}
-    )
+    return JSONResponse(status_code=409, content={'error': {'code': 409, 'exc': 'Object conflict'}})
 
 
 async def not_null_handler(request: Request, exc: NotNullViolation):
