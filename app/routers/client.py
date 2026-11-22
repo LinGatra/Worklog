@@ -11,7 +11,7 @@ from app.services.client_service import client_service
 client: APIRouter = APIRouter(prefix='/client', tags=['Client'])
 
 
-@client.get('/', response_model=list[ClientRead])
+@client.get('', response_model=list[ClientRead])
 async def get_page(session: Annotated[AsyncSession, Depends(db_connect)]):
     return await client_service.get_page(session=session)
 
@@ -21,7 +21,7 @@ async def get(session: Annotated[AsyncSession, Depends(db_connect)], id: Limited
     return await client_service.get(id=id, session=session)
 
 
-@client.post('/', response_model=ClientRead)
+@client.post('', response_model=ClientRead, status_code=201)
 async def create(data: ClientCreate, session: Annotated[AsyncSession, Depends(db_connect)]):
     return await client_service.create(data=data, session=session)
 
