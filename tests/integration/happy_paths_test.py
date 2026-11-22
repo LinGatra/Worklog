@@ -7,8 +7,8 @@ pytestmark = pytest.mark.asyncio(loop_scope='session')
 async def test_client_happy_lifecycle(api_client):
     # create valid client
     create_request_body = {'client_name': 'Valid Client'}
-    response = await api_client.post('/client/', json=create_request_body)
-    assert response.status_code == 200
+    response = await api_client.post('/client', json=create_request_body)
+    assert response.status_code == 201
     data = response.json()
     assert len(data) >= 1
     assert type(data['id']) is int
@@ -24,7 +24,7 @@ async def test_client_happy_lifecycle(api_client):
     assert (type(data['client_name']) is str) and (1 <= len(data['client_name']) <= 100)
 
     # read all existing clients
-    response = await api_client.get('/client/')
+    response = await api_client.get('/client')
     assert response.status_code == 200
     data = response.json()
     assert len(data) >= 1
@@ -53,8 +53,8 @@ async def test_client_happy_lifecycle(api_client):
 async def test_offering_happy_lifecycle(api_client):
     # create valid offering
     create_request_body = {'offering_name': 'Valid Offering', 'offering_price': 1000}
-    response = await api_client.post('/offering/', json=create_request_body)
-    assert response.status_code == 200
+    response = await api_client.post('/offering', json=create_request_body)
+    assert response.status_code == 201
     data = response.json()
     assert len(data) >= 1
     assert type(data['id']) is int
@@ -72,7 +72,7 @@ async def test_offering_happy_lifecycle(api_client):
     assert data['offering_price'] == created_offering['offering_price']
 
     # read all existing offerings
-    response = await api_client.get('/offering/')
+    response = await api_client.get('/offering')
     assert response.status_code == 200
     data = response.json()
     assert len(data) >= 1
@@ -110,8 +110,8 @@ async def test_alt_price_happy_lifecycle(
 
     # create alt price
     create_request_body = {'client_id': client_id, 'offering_id': offering_id, 'alt_price': 70}
-    response = await api_client.post('/alt-price/', json=create_request_body)
-    assert response.status_code == 200
+    response = await api_client.post('/alt-price', json=create_request_body)
+    assert response.status_code == 201
     data = response.json()
     assert len(data) >= 1
 
@@ -132,7 +132,7 @@ async def test_alt_price_happy_lifecycle(
     assert data['alt_price'] == created_alt_price['alt_price']
 
     # read all existing alt prices
-    response = await api_client.get('/alt-price/')
+    response = await api_client.get('/alt-price')
     assert response.status_code == 200
     data = response.json()
     assert len(data) >= 1

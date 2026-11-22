@@ -14,16 +14,16 @@ pytestmark = pytest.mark.asyncio(loop_scope='session')
 )
 async def test_create_client_validation_edge_cases(api_client, client_name):
     create_request_body = {'client_name': client_name}
-    result = await api_client.post('/client/', json=create_request_body)
+    result = await api_client.post('/client', json=create_request_body)
     assert result.status_code == 422
 
 
 @pytest.mark.integration
 async def test_create_client_already_exists(api_client):
     create_request_body = {'client_name': 'Client'}
-    successfull_request = await api_client.post('/client/', json=create_request_body)
-    assert successfull_request.status_code == 200
-    failed_result = await api_client.post('/client/', json=create_request_body)
+    successfull_request = await api_client.post('/client', json=create_request_body)
+    assert successfull_request.status_code == 201
+    failed_result = await api_client.post('/client', json=create_request_body)
     assert failed_result.status_code == 409
 
 
@@ -88,16 +88,16 @@ async def test_update_client_not_found(api_client):
 )
 async def test_create_offering_validation_edge_cases(api_client, offering_name, offering_price):
     create_request_body = {'offering_name': offering_name, 'offering_price': offering_price}
-    result = await api_client.post('/offering/', json=create_request_body)
+    result = await api_client.post('/offering', json=create_request_body)
     assert result.status_code == 422
 
 
 @pytest.mark.integration
 async def test_create_offering_already_exists(api_client):
     create_request_body = {'offering_name': 'Offering', 'offering_price': 1000}
-    successfull_request = await api_client.post('/offering/', json=create_request_body)
-    assert successfull_request.status_code == 200
-    failed_result = await api_client.post('/offering/', json=create_request_body)
+    successfull_request = await api_client.post('/offering', json=create_request_body)
+    assert successfull_request.status_code == 201
+    failed_result = await api_client.post('/offering', json=create_request_body)
     assert failed_result.status_code == 409
 
 
@@ -162,7 +162,7 @@ async def test_create_alt_price_validation_edge_cases(
         'offering_id': offering_id,
         'alt_price': alt_price,
     }
-    result = await api_client.post('/alt-price/', json=create_request_body)
+    result = await api_client.post('/alt-price', json=create_request_body)
     assert result.status_code == 422
 
 
@@ -173,9 +173,9 @@ async def test_create_alt_price_already_exists(
     client_id = create_client_fixture
     offering_id = create_offering_fixture
     create_request_body = {'client_id': client_id, 'offering_id': offering_id, 'alt_price': 100}
-    successfull_request = await api_client.post('/alt-price/', json=create_request_body)
-    assert successfull_request.status_code == 200
-    failed_result = await api_client.post('/alt-price/', json=create_request_body)
+    successfull_request = await api_client.post('/alt-price', json=create_request_body)
+    assert successfull_request.status_code == 201
+    failed_result = await api_client.post('/alt-price', json=create_request_body)
     assert failed_result.status_code == 409
 
 
@@ -207,6 +207,6 @@ async def test_update_alt_price_validation_edge_cases(
 
 @pytest.mark.integration
 async def test_update_alt_price_not_found(api_client):
-    update_request_budy = {'offering_name': 'Valid Name', 'offering_price': 1000}
+    update_request_budy = {'alt_price': 1000}
     result = await api_client.patch('/alt-price/100000', json=update_request_budy)
     assert result.status_code == 404
