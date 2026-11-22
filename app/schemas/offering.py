@@ -13,8 +13,10 @@ class OfferingBase(Config):
 class OfferingCreate(OfferingBase):
     @field_validator('offering_name')
     @classmethod
-    def normalize_offering_name(cls, name: str) -> str:
-        return normalize_for_ui(str_in=name, field_name=_FIELDS.OFFERING_NAME)
+    def check_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError('offering_name cannot be null')
+        return normalize_for_ui(str_in=value, field_name=_FIELDS.OFFERING_NAME)
 
 
 class OfferingCreateDB(OfferingCreate):
@@ -31,15 +33,10 @@ class OfferingUpdate(Config):
 
     @field_validator('offering_name')
     @classmethod
-    def normalize_offering_name(cls, name: str) -> str:
-        return normalize_for_ui(str_in=name, field_name=_FIELDS.OFFERING_NAME)
-
-    @field_validator('offering_name')
-    @classmethod
-    def offering_name_not_null(cls, value: str | None) -> str:
+    def check_name(cls, value: str | None) -> str:
         if value is None:
             raise ValueError('offering_name cannot be null')
-        return value
+        return normalize_for_ui(str_in=value, field_name=_FIELDS.OFFERING_NAME)
 
     @field_validator('offering_price')
     @classmethod

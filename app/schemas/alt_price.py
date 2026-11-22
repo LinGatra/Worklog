@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 
 from app.exception_handling.domain_exceptions import DomainValidationException
 from app.schemas.domain_types import AltPrice, LimitedIntID
@@ -27,6 +27,12 @@ class AltPriceUpdate(Config):
         if value is None:
             raise DomainValidationException('alt_price cannot be null')
         return value
+
+    @model_validator(mode='after')
+    def at_least_one_field(self):
+        if not self.model_fields_set:
+            raise ValueError('at least one field must be provided')
+        return self
 
 
 class AltPriceLog(Config):

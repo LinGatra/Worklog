@@ -1,6 +1,5 @@
 from pydantic import field_validator, model_validator
 
-from app.exception_handling.domain_exceptions import DomainValidationException
 from app.limitations import _FIELDS, normalize_for_ui
 from app.schemas.domain_types import ClientName, LimitedIntID
 from app.schemas.schemas_config import Config
@@ -13,8 +12,10 @@ class ClientBase(Config):
 class ClientCreate(ClientBase):
     @field_validator('client_name')
     @classmethod
-    def normalize_client_name(cls, name: str) -> str:
-        return normalize_for_ui(str_in=name, field_name=_FIELDS.CLIENT_NAME)
+    def check_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError('client_name cannot be null')
+        return normalize_for_ui(str_in=value, field_name=_FIELDS.CLIENT_NAME)
 
 
 class ClientCreateDB(ClientBase):
@@ -30,15 +31,16 @@ class ClientUpdate(Config):
 
     @field_validator('client_name')
     @classmethod
-    def normalize_client_name(cls, name: str) -> str:
-        return normalize_for_ui(str_in=name, field_name=_FIELDS.CLIENT_NAME)
-
-    @field_validator('client_name')
-    @classmethod
-    def client_name_not_null(cls, value: str | None) -> str:
+    def check_name(cls, value: str | None) -> str:
         if value is None:
-            raise DomainValidationException('client_name cannot be null')
-        return value
+            raise ValueError('client_name cannot be null')
+        return normalize_for_ui(str_in=value, field_name=_FIELDS.CLIENT_NAME)
+
+    @model_validator(mode='after')
+    def at_least_one_field(self):
+        if not self.model_fields_set:
+            raise ValueError('at least one field must be provided')
+        return self
 
 
 class ClientUpdateDB(ClientUpdate):

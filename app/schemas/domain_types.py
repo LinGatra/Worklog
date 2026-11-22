@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-LimitedIntID = Annotated[int, Field(ge=0, le=1_000_000)]
+LimitedIntID = Annotated[int, Field(ge=1, le=1_000_000)]
 
 ClientName = Annotated[
     str,
@@ -23,9 +23,9 @@ OfferingName = Annotated[
 ]
 
 AltPrice = Annotated[
-    int, Field(ge=0, lt=1_000_000, description='Price must be in range between 0 and 1.000.000')
+    int, Field(ge=0, le=1_000_000, description='Price must be in range between 0 and 1.000.000')
 ]
 
 OfferingPrice = Annotated[
-    int, Field(ge=0, le=1_000_000, description='Price must be in range between 0 and 1.000.000')
+    int, Field(gt=0, le=1_000_000, description='Price must be in range between 0 and 1.000.000')
 ]
