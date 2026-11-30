@@ -16,6 +16,8 @@ from app.schemas.history import HistoryCreate
 class HistoryRepository(ReadMixin[History]):
     model = History
 
+    # собирает словарь {услуга: цена} для списка услуг
+    # если одной из переданных услуг нет в списке - вызывает NotFound
     async def _get_prices(
         self, *, session: AsyncSession, client_id: LimitedIntID, offering_ids: list[LimitedIntID]
     ) -> dict[int, int]:
@@ -28,6 +30,7 @@ class HistoryRepository(ReadMixin[History]):
                 ON ap.offering_id = o.offering_id
                 AND ap.client_id = :client_id
             WHERE o.offering_id IN :offering_ids
+                AND o.is_deleted = False
         """).bindparams(bindparam('offering_ids', expanding=True))
 
         rows = (
@@ -41,6 +44,7 @@ class HistoryRepository(ReadMixin[History]):
             raise NotFound(f'Offerings not found: {sorted(missing)}')
         return prices
 
+    # Создаёт запись в History и HistoryDetails, получая цены для Details из внутренней `_get_prices`
     async def create(self, *, session: AsyncSession, data: HistoryCreate) -> History:
         prices = await self._get_prices(
             session=session, client_id=data.client_id, offering_ids=data.offering_ids
