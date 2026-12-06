@@ -10,16 +10,6 @@ from app.models.business_event_log import LogAction, LogEntity
 from app.schemas.business_event_log import CreateLogDB
 from app.services.build_diff import build_diff
 
-# async def log_event(result, session):
-#     changes = build_diff(old={}, new=result.model_dump(mode='json'), fields=data.model_fields_set)
-#     data_to_log = CreateLogDB(
-#         entity='client',
-#         entity_id=result.id,
-#         action=LogAction.CREATE,
-#         changes=changes,
-#     )
-#     await log_repository.create(session=session, data=data_to_log)
-
 
 class AuditLogger:
     """Пишет в `business_event_log` разницу между старым и новым состоянием сущности.
