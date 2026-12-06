@@ -58,8 +58,8 @@ async def test_update_client_validation_edge_cases(api_client, create_client_fix
 
 @pytest.mark.integration
 async def test_update_client_not_found(api_client):
-    update_request_budy = {'client_name': 'Valid Name'}
-    result = await api_client.patch('/client/100000', json=update_request_budy)
+    update_request_body = {'client_name': 'Valid Name'}
+    result = await api_client.patch('/client/100000', json=update_request_body)
     assert result.status_code == 404
 
 
@@ -143,8 +143,8 @@ async def test_update_offering_validation_edge_cases(
 
 @pytest.mark.integration
 async def test_update_offering_not_found(api_client):
-    update_request_budy = {'offering_name': 'Valid Name', 'offering_price': 1000}
-    result = await api_client.patch('/offering/100000', json=update_request_budy)
+    update_request_body = {'offering_name': 'Valid Name', 'offering_price': 1000}
+    result = await api_client.patch('/offering/100000', json=update_request_body)
     assert result.status_code == 404
 
 
@@ -207,6 +207,30 @@ async def test_update_alt_price_validation_edge_cases(
 
 @pytest.mark.integration
 async def test_update_alt_price_not_found(api_client):
-    update_request_budy = {'alt_price': 1000}
-    result = await api_client.patch('/alt-price/100000', json=update_request_budy)
+    update_request_body = {'alt_price': 1000}
+    result = await api_client.patch('/alt-price/100000', json=update_request_body)
+    assert result.status_code == 404
+
+
+@pytest.mark.integration
+async def test_create_history_client_not_found(api_client, create_offering_fixture):
+    offering_id = create_offering_fixture
+    create_request_body = {'client_id': 100, 'offering_ids': [offering_id]}
+    result = await api_client.post('/history', json=create_request_body)
+    assert result.status_code == 404
+
+
+@pytest.mark.integration
+async def test_create_history_offering_not_found(api_client, create_client_fixture):
+    client_id = create_client_fixture
+    create_request_body = {'client_id': client_id, 'offering_ids': [3400, 5122, 7211]}
+    result = await api_client.post('/history', json=create_request_body)
+    assert result.status_code == 404
+    result_body = result.json()
+    assert result_body['error']['message'] == 'Offerings not found: [3400, 5122, 7211]'
+
+
+@pytest.mark.integration
+async def test_read_history_not_found(api_client):
+    result = await api_client.get('/history/999')
     assert result.status_code == 404
