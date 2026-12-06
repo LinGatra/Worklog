@@ -1,3 +1,5 @@
+"""HTTP-эндпоинты услуг."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

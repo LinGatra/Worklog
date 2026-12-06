@@ -1,3 +1,8 @@
+"""Схемы альтернативных цен. Значение суффиксов описано в `app/schemas/client.py`.
+
+Изменить можно только саму цену; клиент и услуга после создания не меняются.
+"""
+
 from pydantic import field_validator, model_validator
 
 from app.exception_handling.domain_exceptions import DomainValidationException

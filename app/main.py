@@ -1,3 +1,8 @@
+"""Точка входа: сборка FastAPI-приложения (роутеры, middleware, обработчики ошибок).
+
+Запуск: `uvicorn app.main:app`.
+"""
+
 import logging
 from contextlib import asynccontextmanager
 
@@ -34,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(live_app: FastAPI):
+    """Подключение к БД при старте приложения и отключение при остановке."""
     await init_db(live_app)
 
     yield
@@ -43,6 +49,8 @@ async def lifespan(live_app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Последний добавленный middleware выполняется первым: RequestIdMiddleware выставляет
+# request_id до того, как LoggingMiddleware пишет логи запроса
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
@@ -51,6 +59,7 @@ app.include_router(offering_router)
 app.include_router(alt_price_router)
 app.include_router(history_router)
 
+# Перевод доменных исключений в HTTP-ответы (см. app/exception_handling)
 app.add_exception_handler(NotFound, not_found_handler)  # type: ignore[arg-type]
 app.add_exception_handler(ForeignKeyViolation, bad_request_handler)  # type: ignore[arg-type]
 app.add_exception_handler(UniqueConstraintViolation, unique_violation_handler)  # type: ignore[arg-type]
@@ -61,9 +70,11 @@ app.add_exception_handler(DomainValidationException, domain_validation_handler) 
 
 @app.get('/')
 def main():
+    # Заглушка: здесь планируется web-клиент
     return {'main': 'placeholder :)'}
 
 
 @app.get('/health')
 def health():
+    """Проверка работоспособности (используется healthcheck в docker-compose)."""
     return {'status': 'ok'}

@@ -1,14 +1,27 @@
+"""Проверка и нормализация названий (клиентов и услуг), генерация alias.
+
+Правила задаются через категории Unicode. Подход может быть пересмотрен.
+"""
+
 import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
 from app.exception_handling.domain_exceptions import DomainValidationException
 
+# Категории, которые всегда вырезаются: управляющие (Cc), форматирующие (Cf),
+# суррогаты (Cs), символы частного использования (Co)
 blacklist = {'Cc', 'Cf', 'Cs', 'Co'}
 
 
 @dataclass(frozen=True)
 class FieldPolicy:
+    """Правила для одного поля: разрешённые категории Unicode и длина.
+
+    `min_length`/`max_length` сейчас не проверяются в этом модуле:
+    длину ограничивают типы в `app/schemas/domain_types.py`.
+    """
+
     letters: set[str]
     punctuation: set[str]
     digits: set[str]
@@ -30,10 +43,13 @@ en_lower = 'abcdefghijklmnopqrstuvwxyz'
 
 digits = set('0123456789')
 
+# В alias остаются только латиница в нижнем регистре и цифры
 allowed_alias_symbols = set(en_lower) | digits
 
 
 class _FIELDS(StrEnum):
+    """Поля, для которых заданы правила."""
+
     CLIENT_NAME = 'client_name'
     OFFERING_NAME = 'offering_name'
 
@@ -63,6 +79,7 @@ _POLICIES = {
     _FIELDS.OFFERING_NAME: OFFERING_NAME_POLICY,
 }
 
+# Для каждого поля — объединённое множество разрешённых категорий
 _COMPILED = {
     field_name: policy.letters
     | policy.punctuation
@@ -113,12 +130,20 @@ _CYR_TO_LAT = str.maketrans(
 
 
 def sanitize(str_in: str) -> str:
+    """Удаляет запрещённые символы и схлопывает пробельные символы в один пробел.
+
+    Пробелы по краям обрезаются.
+
+    Raises:
+        TypeError: передана не строка или пустая строка.
+        DomainValidationException: после очистки ничего не осталось.
+    """
     if not isinstance(str_in, str):
         raise TypeError
     if not str_in:
         raise TypeError
 
-    # Filters out prohibited Unicode categories and collapses whitespace characters into a single space.
+    # Убирает символы запрещённых категорий Unicode и схлопывает пробельные символы в один пробел
     data = ' '.join(
         ''.join(char for char in word if unicodedata.category(char) not in blacklist)
         for word in str_in.split()
@@ -130,6 +155,17 @@ def sanitize(str_in: str) -> str:
 
 
 def normalize_for_ui(str_in: str, field_name: _FIELDS) -> str:
+    """Готовит название к сохранению и показу: `sanitize` + NFC + проверка символов.
+
+    Например, `'  ООО   «Ромашка» '` → `'ООО «Ромашка»'`.
+
+    Raises:
+        TypeError: аргументы не строки.
+        ValueError: пустая строка или пустое имя поля.
+        KeyError: для поля не заданы правила.
+        DomainValidationException: строка пуста после очистки или содержит
+            символ недопустимой категории.
+    """
     if not (isinstance(str_in, str) and isinstance(field_name, str)):
         raise TypeError
     if not (str_in and field_name):
@@ -150,6 +186,18 @@ def normalize_for_ui(str_in: str, field_name: _FIELDS) -> str:
 
 
 def make_alias(str_in: str, field_name: _FIELDS) -> str:
+    """Строит упрощённое имя для поиска: только `a-z` и `0-9`.
+
+    Название нормализуется, приводится к нижнему регистру, кириллица
+    транслитерируется, диакритика отбрасывается, остальные символы удаляются.
+    Например, `'ООО «Ромашка»'` → `'oooromashka'`.
+
+    Raises:
+        TypeError: аргументы не строки или пустые.
+        KeyError: для поля не заданы правила.
+        DomainValidationException: название не прошло проверку или
+            в alias не осталось ни одного символа.
+    """
     if not (isinstance(str_in, str) and isinstance(field_name, str)):
         raise TypeError
     if not (str_in and field_name):

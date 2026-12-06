@@ -1,3 +1,5 @@
+"""Бизнес-логика клиентов."""
+
 from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,9 +20,19 @@ from app.services.business_event_log import audit
 
 
 class ClientService:
+    """Операции с клиентами.
+
+    Каждый метод выполняется в одной транзакции вместе с записью аудита.
+    """
+
     entity = LogEntity.CLIENT
 
     async def create(self, *, session: AsyncSession, data: ClientCreate) -> ClientRead:
+        """Создаёт запись (вычисляет `name_alias` из имени) и пишет аудит.
+
+        Raises:
+            UniqueConstraintViolation: клиент с таким именем уже есть.
+        """
         values = data.model_dump()
         values['name_alias'] = make_alias(str_in=data.client_name, field_name=_FIELDS.CLIENT_NAME)
         db_data = ClientCreateDB(**values)
@@ -38,6 +50,11 @@ class ClientService:
             return ClientRead.model_validate(client)
 
     async def get(self, *, session: AsyncSession, id: int) -> ClientRead:
+        """Возвращает запись по id.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+        """
         async with session.begin():
             client = await client_repository.get(session=session, id=id)
             if client:
@@ -46,11 +63,18 @@ class ClientService:
                 raise NotFound
 
     async def get_page(self, *, session: AsyncSession) -> Sequence[ClientRead]:
+        """Возвращает все записи, кроме удалённых, по возрастанию id."""
         async with session.begin():
             clients = await client_repository.get_page(session=session)
             return [ClientRead.model_validate(client) for client in clients]
 
     async def update(self, *, session: AsyncSession, id: int, data: ClientUpdate) -> ClientRead:
+        """Частично изменяет запись (вычисляет `name_alias` из имени) и пишет аудит.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+            UniqueConstraintViolation: клиент с таким именем уже есть.
+        """
         values = data.model_dump(exclude_unset=True)
 
         if data.client_name:
@@ -81,6 +105,11 @@ class ClientService:
                 raise NotFound
 
     async def delete(self, *, session: AsyncSession, id: int) -> None:
+        """Мягко удаляет клиента (записи журнала со ссылкой на него сохраняются) и пишет аудит.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+        """
         async with session.begin():
             old = await client_repository.get_for_update(session=session, id=id)
             if old:

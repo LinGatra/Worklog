@@ -1,3 +1,5 @@
+"""ORM-модели. Импорт всех моделей нужен, чтобы Alembic видел их в `Base.metadata`."""
+
 from app.models.alt_price import AltPrice
 from app.models.base_model import Base
 from app.models.business_event_log import BusinessEventLog

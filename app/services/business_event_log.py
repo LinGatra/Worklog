@@ -1,3 +1,5 @@
+"""Аудит изменений справочников (клиенты, услуги, альтернативные цены)."""
+
 from collections.abc import Iterable
 
 from pydantic import BaseModel
@@ -20,6 +22,13 @@ from app.services.build_diff import build_diff
 
 
 class AuditLogger:
+    """Пишет в `business_event_log` разницу между старым и новым состоянием сущности.
+
+    Вызывается сервисами внутри их транзакции, поэтому запись аудита фиксируется
+    (или откатывается) вместе с самим изменением. Если разницы нет, запись не создаётся.
+    Снимки состояния передаются схемами `*Log`.
+    """
+
     def __init__(self, repository: LogRepository) -> None:
         self._repo = repository
 
@@ -32,6 +41,7 @@ class AuditLogger:
         new: BaseModel,
         fields: Iterable[str] | None = None,
     ) -> None:
+        """Логирует создание. `fields` — какие поля записать (по умолчанию все из `new`)."""
         await self._write(
             session,
             entity,
@@ -45,6 +55,7 @@ class AuditLogger:
     async def updated(
         self, *, session, entity, entity_id, old: BaseModel, new: BaseModel, fields=None
     ) -> None:
+        """Логирует изменение: только поля, значения которых действительно поменялись."""
         await self._write(
             session,
             entity,
@@ -56,6 +67,7 @@ class AuditLogger:
         )
 
     async def deleted(self, *, session, entity, entity_id, old: BaseModel) -> None:
+        """Логирует удаление: сохраняет последнее состояние сущности."""
         await self._write(
             session,
             entity,

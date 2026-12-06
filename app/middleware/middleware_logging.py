@@ -1,3 +1,5 @@
+"""Middleware логирования HTTP-запросов."""
+
 import logging
 import time
 
@@ -8,6 +10,12 @@ logger = logging.getLogger(__name__)
 
 
 class LoggingMiddleware(BaseHTTPMiddleware):
+    """Пишет в лог начало и конец каждого запроса: метод, путь, статус, длительность в мс.
+
+    Необработанное исключение логируется со стектрейсом и пробрасывается дальше;
+    в этом случае в `request_finished` указывается статус 500.
+    """
+
     async def dispatch(self, request: Request, call_next):
         start = time.perf_counter()
 

@@ -1,3 +1,5 @@
+"""Схемы услуг. Значение суффиксов описано в `app/schemas/client.py`."""
+
 from pydantic import field_validator, model_validator
 
 from app.limitations import _FIELDS, normalize_for_ui
@@ -14,6 +16,7 @@ class OfferingCreate(OfferingBase):
     @field_validator('offering_name')
     @classmethod
     def check_name(cls, value: str | None) -> str:
+        """Нормализует название; при недопустимых символах бросает `DomainValidationException`."""
         if value is None:
             raise ValueError('offering_name cannot be null')
         return normalize_for_ui(str_in=value, field_name=_FIELDS.OFFERING_NAME)
@@ -57,6 +60,7 @@ class OfferingUpdateDB(OfferingUpdate):
 
     @model_validator(mode='after')
     def alias_follows_name(self):
+        """Название и alias меняются только вместе, чтобы alias не разошёлся с названием."""
         if (self.offering_name is None) != (self.name_alias is None):
             raise ValueError('offering_name and name_alias must be provided together')
         return self

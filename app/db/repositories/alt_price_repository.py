@@ -1,3 +1,5 @@
+"""Репозиторий альтернативных цен. Удаление физическое."""
+
 from app.db.repositories.delete_strategy import HardDelete
 from app.db.repositories.mixins import (
     CreateMixin,

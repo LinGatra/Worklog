@@ -1,3 +1,5 @@
+"""HTTP-эндпоинты альтернативных (VIP) цен."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

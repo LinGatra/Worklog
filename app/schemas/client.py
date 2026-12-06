@@ -1,3 +1,14 @@
+"""Схемы клиентов.
+
+Суффиксы (одинаковы для клиентов, услуг и цен):
+- `Create` — тело запроса на создание;
+- `CreateDB` — данные для записи в БД (с вычисленным `name_alias`);
+- `Read` — ответ API;
+- `Update` — тело запроса на частичное изменение (хотя бы одно поле, `null` запрещён);
+- `UpdateDB` — данные для изменения в БД;
+- `Log` — снимок полей для журнала аудита.
+"""
+
 from pydantic import field_validator, model_validator
 
 from app.limitations import _FIELDS, normalize_for_ui
@@ -13,6 +24,7 @@ class ClientCreate(ClientBase):
     @field_validator('client_name')
     @classmethod
     def check_name(cls, value: str | None) -> str:
+        """Нормализует имя; при недопустимых символах бросает `DomainValidationException`."""
         if value is None:
             raise ValueError('client_name cannot be null')
         return normalize_for_ui(str_in=value, field_name=_FIELDS.CLIENT_NAME)
@@ -48,6 +60,7 @@ class ClientUpdateDB(ClientUpdate):
 
     @model_validator(mode='after')
     def alias_follows_name(self):
+        """Имя и alias меняются только вместе, чтобы alias не разошёлся с именем."""
         if (self.client_name is None) != (self.name_alias is None):
             raise ValueError('client_name and name_alias must be provided together')
         return self

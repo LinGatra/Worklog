@@ -1,3 +1,5 @@
+"""Бизнес-логика альтернативных (VIP) цен."""
+
 from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,9 +14,20 @@ from app.services.business_event_log import audit
 
 
 class AltPriceService:
+    """Операции с альтернативными ценами.
+
+    Каждый метод выполняется в одной транзакции вместе с записью аудита.
+    """
+
     entity = LogEntity.ALT_PRICE
 
     async def create(self, *, session: AsyncSession, data: AltPriceCreate) -> AltPriceRead:
+        """Создаёт запись и пишет аудит.
+
+        Raises:
+            NotFound: клиента или услуги нет, либо они удалены.
+            UniqueConstraintViolation: для этой пары клиент + услуга цена уже задана.
+        """
         async with session.begin():
             client = await client_repository.get(session=session, id=data.client_id)
             offering = await offering_repository.get(session=session, id=data.offering_id)
@@ -32,6 +45,11 @@ class AltPriceService:
             return AltPriceRead.model_validate(new)
 
     async def get(self, *, session: AsyncSession, id: int) -> AltPriceRead:
+        """Возвращает запись по id.
+
+        Raises:
+            NotFound: записи нет.
+        """
         async with session.begin():
             alt_price = await alt_price_repository.get(session=session, id=id)
             if alt_price:
@@ -40,11 +58,17 @@ class AltPriceService:
                 raise NotFound
 
     async def get_page(self, *, session: AsyncSession) -> Sequence[AltPriceRead]:
+        """Возвращает все записи, по возрастанию id."""
         async with session.begin():
             alt_prices = await alt_price_repository.get_page(session=session)
             return [AltPriceRead.model_validate(alt_price) for alt_price in alt_prices]
 
     async def update(self, *, session: AsyncSession, id: int, data: AltPriceUpdate) -> AltPriceRead:
+        """Частично изменяет запись и пишет аудит.
+
+        Raises:
+            NotFound: записи нет.
+        """
         async with session.begin():
             values = data.model_dump(exclude_unset=True)
 
@@ -66,6 +90,11 @@ class AltPriceService:
                 raise NotFound
 
     async def delete(self, *, session: AsyncSession, id: int) -> None:
+        """Физически удаляет цену (дальше для клиента действует базовая цена) и пишет аудит.
+
+        Raises:
+            NotFound: записи нет.
+        """
         async with session.begin():
             old = await alt_price_repository.get_for_update(session=session, id=id)
             if old:

@@ -1,3 +1,5 @@
+"""Репозиторий услуг. Удаление мягкое (`is_deleted`)."""
+
 from app.db.repositories.delete_strategy import SoftDelete
 from app.db.repositories.mixins import (
     CreateMixin,

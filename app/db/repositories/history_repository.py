@@ -1,3 +1,5 @@
+"""Репозиторий журнала оказанных услуг (`history` + `history_details`)."""
+
 from sqlalchemy import bindparam, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,13 +16,21 @@ from app.schemas.history import HistoryCreate
 
 
 class HistoryRepository(ReadMixin[History]):
+    """Записи журнала. Изменение и удаление записей пока не реализованы."""
+
     model = History
 
-    # собирает словарь {услуга: цена} для списка услуг
-    # если одной из переданных услуг нет в списке - вызывает NotFound
     async def _get_prices(
         self, *, session: AsyncSession, client_id: LimitedIntID, offering_ids: list[LimitedIntID]
     ) -> dict[int, int]:
+        """Возвращает цены услуг для клиента: `{offering_id: цена}`.
+
+        Если у клиента есть альтернативная цена (`alt_price`), берётся она,
+        иначе — базовая цена услуги.
+
+        Raises:
+            NotFound: какой-то из услуг нет или она удалена.
+        """
         query = text("""
             select
                 o.offering_id as id,
@@ -44,8 +54,20 @@ class HistoryRepository(ReadMixin[History]):
             raise NotFound(f'Offerings not found: {sorted(missing)}')
         return prices
 
-    # Создаёт запись в History и HistoryDetails, получая цены для Details из внутренней `_get_prices`
     async def create(self, *, session: AsyncSession, data: HistoryCreate) -> History:
+        """Создаёт запись журнала и её строки.
+
+        Для каждой услуги в `history_details` сохраняется цена на момент записи,
+        поэтому последующее изменение прайса не меняет историю. Повторяющиеся
+        `offering_ids` дают отдельные строки и учитываются в сумме каждый раз.
+        `final_price` — сумма цен всех строк.
+
+        Существование клиента здесь не проверяется — это делает сервис.
+
+        Raises:
+            NotFound: какой-то из услуг нет или она удалена.
+            ForeignKeyViolation: клиента нет в БД.
+        """
         prices = await self._get_prices(
             session=session, client_id=data.client_id, offering_ids=data.offering_ids
         )

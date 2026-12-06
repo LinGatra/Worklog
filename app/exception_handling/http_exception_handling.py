@@ -1,3 +1,8 @@
+"""Обработчики доменных исключений: переводят их в JSON-ответы вида `{"error": {...}}`.
+
+Регистрируются в `app.main`.
+"""
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 

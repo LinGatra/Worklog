@@ -1,3 +1,5 @@
+"""Модель альтернативной (VIP) цены."""
+
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -7,6 +9,12 @@ from app.models.offering import Offering
 
 
 class AltPrice(Base):
+    """Индивидуальная цена услуги для клиента (VIP-прайс).
+
+    Если запись есть, при создании записи журнала используется она вместо
+    `Offering.offering_price`. Для пары клиент + услуга — не больше одной цены.
+    """
+
     __tablename__ = 'alt_price'
 
     id: Mapped[int] = mapped_column('alt_price_id', Integer, primary_key=True)

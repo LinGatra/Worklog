@@ -1,3 +1,5 @@
+"""Базовый класс ORM-моделей."""
+
 from sqlalchemy.orm import DeclarativeBase
 
 

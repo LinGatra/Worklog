@@ -1,3 +1,8 @@
+"""HTTP-эндпоинты журнала оказанных услуг.
+
+Отмены записи (DELETE) и фильтрации пока нет.
+"""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -23,4 +28,9 @@ async def get(session: Annotated[AsyncSession, Depends(db_connect)], id: Limited
 
 @history.post('', response_model=HistoryRead, status_code=201)
 async def create(entry: HistoryCreate, session: Annotated[AsyncSession, Depends(db_connect)]):
+    """Создать запись журнала.
+
+    Передаются клиент и список услуг. Цена каждой услуги берётся из прайса:
+    индивидуальная цена клиента, если задана, иначе базовая. `final_price` — сумма цен.
+    """
     return await history_service.create(session=session, data=entry)

@@ -1,3 +1,5 @@
+"""Бизнес-логика услуг."""
+
 from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,9 +20,19 @@ from app.services.business_event_log import audit
 
 
 class OfferingService:
+    """Операции с услугами.
+
+    Каждый метод выполняется в одной транзакции вместе с записью аудита.
+    """
+
     entity = LogEntity.OFFERING
 
     async def create(self, *, session: AsyncSession, data: OfferingCreate) -> OfferingRead:
+        """Создаёт запись (вычисляет `name_alias` из названия) и пишет аудит.
+
+        Raises:
+            UniqueConstraintViolation: услуга с таким названием уже есть.
+        """
         values = data.model_dump()
         values['name_alias'] = make_alias(
             str_in=data.offering_name, field_name=_FIELDS.OFFERING_NAME
@@ -41,6 +53,11 @@ class OfferingService:
             return OfferingRead.model_validate(offering)
 
     async def get(self, *, session: AsyncSession, id: int) -> OfferingRead:
+        """Возвращает запись по id.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+        """
         async with session.begin():
             offering = await offering_repository.get(session=session, id=id)
             if offering:
@@ -49,11 +66,18 @@ class OfferingService:
                 raise NotFound
 
     async def get_page(self, *, session: AsyncSession) -> Sequence[OfferingRead]:
+        """Возвращает все записи, кроме удалённых, по возрастанию id."""
         async with session.begin():
             offerings = await offering_repository.get_page(session=session)
             return [OfferingRead.model_validate(offering) for offering in offerings]
 
     async def update(self, *, session: AsyncSession, id: int, data: OfferingUpdate) -> OfferingRead:
+        """Частично изменяет запись (вычисляет `name_alias` из названия) и пишет аудит.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+            UniqueConstraintViolation: услуга с таким названием уже есть.
+        """
         values = data.model_dump(exclude_unset=True)
 
         if data.offering_name:
@@ -84,6 +108,11 @@ class OfferingService:
                 raise NotFound
 
     async def delete(self, *, session: AsyncSession, id: int) -> None:
+        """Мягко удаляет услугу (записи журнала со ссылкой на неё сохраняются) и пишет аудит.
+
+        Raises:
+            NotFound: записи нет или она удалена.
+        """
         async with session.begin():
             old = await offering_repository.get_for_update(session=session, id=id)
             if old:

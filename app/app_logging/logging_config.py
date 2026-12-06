@@ -1,3 +1,5 @@
+"""Конфигурация логов: JSON в stdout, к каждой записи добавляется request_id."""
+
 import logging.config
 
 LOGGING_CONFIG = {
@@ -46,4 +48,5 @@ LOGGING_CONFIG = {
 
 
 def setup_logging() -> None:
+    """Применяет `LOGGING_CONFIG`. Вызывается один раз при импорте `app.main`."""
     logging.config.dictConfig(LOGGING_CONFIG)
