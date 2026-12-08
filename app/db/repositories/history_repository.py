@@ -1,6 +1,6 @@
 """Репозиторий журнала оказанных услуг (`history` + `history_details`)."""
 
-from sqlalchemy import bindparam, text
+from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,8 +9,10 @@ from app.db.repositories.mixins import (
 )
 from app.exception_handling.domain_exceptions import NotFound
 from app.exception_handling.mapping import map_integrity_error
+from app.models.alt_price import AltPrice
 from app.models.history import History
 from app.models.history_details import HistoryDetails
+from app.models.offering import Offering
 from app.schemas.domain_types import LimitedIntID
 from app.schemas.history import HistoryCreate
 
@@ -31,21 +33,26 @@ class HistoryRepository(ReadMixin[History]):
         Raises:
             NotFound: какой-то из услуг нет или она удалена.
         """
-        query = text("""
-            select
-                o.offering_id as id,
-                COALESCE(ap.alt_price, o.offering_price) AS price
-            FROM offering o
-            LEFT JOIN alt_price ap
-                ON ap.offering_id = o.offering_id
-                AND ap.client_id = :client_id
-            WHERE o.offering_id IN :offering_ids
-                AND o.is_deleted = False
-        """).bindparams(bindparam('offering_ids', expanding=True))
 
-        rows = (
-            await session.execute(query, {'client_id': client_id, 'offering_ids': offering_ids})
-        ).all()
+        query = (
+            select(
+                Offering.id.label('id'),
+                func.coalesce(AltPrice.alt_price, Offering.offering_price).label('price'),
+            )
+            .outerjoin(
+                AltPrice,
+                and_(
+                    AltPrice.offering_id == Offering.id,
+                    AltPrice.client_id == client_id,
+                ),
+            )
+            .where(
+                Offering.id.in_(offering_ids),
+                Offering.is_deleted.is_(False),
+            )
+        )
+
+        rows = (await session.execute(query)).all()
 
         prices = {row.id: row.price for row in rows}
 
