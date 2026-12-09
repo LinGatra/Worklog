@@ -29,3 +29,10 @@ class HistoryRead(Config):
     def serialize_created_at(self, value: datetime) -> str:
         """Формат `ГГГГ-ММ-ДД, ЧЧ:ММ`, без часового пояса."""
         return value.strftime('%Y-%m-%d, %H:%M')
+
+
+class HistoryDetailRead(Config):
+    id: LimitedIntID
+    event_id: LimitedIntID
+    offering_id: LimitedIntID
+    offering_price: int

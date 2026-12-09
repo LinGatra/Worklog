@@ -5,9 +5,9 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.client_repository import client_repository
-from app.db.repositories.history_repository import history_repository
+from app.db.repositories.history_repository import history_details_repository, history_repository
 from app.exception_handling.domain_exceptions import NotFound
-from app.schemas.history import HistoryCreate, HistoryRead
+from app.schemas.history import HistoryCreate, HistoryDetailRead, HistoryRead
 
 
 class HistoryService:
@@ -49,6 +49,15 @@ class HistoryService:
         async with session.begin():
             events = await history_repository.get_page(session=session)
             return [HistoryRead.model_validate(event) for event in events]
+
+    async def get_details(
+        self, *, event_id: int, session: AsyncSession
+    ) -> Sequence[HistoryDetailRead]:
+        async with session.begin():
+            details = await history_details_repository.get_details(
+                session=session, event_id=event_id
+            )
+            return [HistoryDetailRead.model_validate(detail) for detail in details]
 
 
 history_service = HistoryService()

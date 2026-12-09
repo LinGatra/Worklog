@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import db_connect
 from app.schemas.domain_types import LimitedIntID
-from app.schemas.history import HistoryCreate, HistoryRead
+from app.schemas.history import HistoryCreate, HistoryDetailRead, HistoryRead
 from app.services.history import history_service
 
 history: APIRouter = APIRouter(prefix='/history', tags=['History'])
@@ -34,3 +34,10 @@ async def create(entry: HistoryCreate, session: Annotated[AsyncSession, Depends(
     индивидуальная цена клиента, если задана, иначе базовая. `final_price` — сумма цен.
     """
     return await history_service.create(session=session, data=entry)
+
+
+@history.get('/details/{event_id}', response_model=list[HistoryDetailRead])
+async def get_details(
+    session: Annotated[AsyncSession, Depends(db_connect)], event_id: LimitedIntID
+):
+    return await history_service.get_details(session=session, event_id=event_id)
