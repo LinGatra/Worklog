@@ -1,11 +1,12 @@
 """Репозиторий журнала оказанных услуг (`history` + `history_details`)."""
 
-from sqlalchemy import Sequence, and_, asc, func, select
+from collections.abc import Sequence
+
+from sqlalchemy import and_, asc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.mixins import (
-    BaseRepository,
     ReadMixin,
 )
 from app.exception_handling.domain_exceptions import NotFound
@@ -94,24 +95,19 @@ class HistoryRepository(ReadMixin[History]):
         return event
 
 
-class HistoryDetailsRepository(BaseRepository):
+class HistoryDetailsRepository:
     """Детали журнала. Только чтение."""
 
     model = HistoryDetails
 
-    async def get_details(self, *, session: AsyncSession, event_id: int) -> Sequence:
+    async def get_details(
+        self, *, session: AsyncSession, event_id: int
+    ) -> Sequence[HistoryDetails]:
         """Возвращает все записи, отсортированные по id. Пагинации пока нет."""
-        return (
-            (
-                await session.execute(
-                    select(self.model)
-                    .where(self.model.event_id == event_id)
-                    .order_by(asc(self.model.id))
-                )
-            )
-            .scalars()
-            .all()
+        stmt = (
+            select(self.model).where(self.model.event_id == event_id).order_by(asc(self.model.id))
         )
+        return (await session.execute(stmt)).scalars().all()
 
 
 history_repository = HistoryRepository()
